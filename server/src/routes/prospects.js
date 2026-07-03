@@ -6,6 +6,7 @@ const router = express.Router();
 const ALLOWED_PATCH_FIELDS = [
   'qualified', 'stage_id', 'priority', 'notes',
   'next_step', 'last_contacted_at', 'next_follow_up',
+  'estimated_value',
 ];
 
 router.get('/', (req, res) => {

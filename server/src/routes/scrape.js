@@ -108,11 +108,13 @@ router.get('/:runId', async (req, res) => {
           qualified: false,
           stage_id: 'stage-1',
           priority: 'medium',
+          estimated_value: 0,
           notes: null,
           next_step: null,
           last_contacted_at: null,
           next_follow_up: null,
           createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
         });
         inserted++;
       }
