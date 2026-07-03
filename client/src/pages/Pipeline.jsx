@@ -92,6 +92,7 @@ function DetailModal({ prospect, stages, onSave, onClose, toast }) {
   const [form, setForm] = useState({
     stage_id:          prospect.stage_id || stages[0]?.id || '',
     priority:          prospect.priority || 'medium',
+    estimated_value:   prospect.estimated_value ?? 0,
     notes:             prospect.notes || '',
     next_step:         prospect.next_step || '',
     last_contacted_at: prospect.last_contacted_at?.slice(0, 10) || '',
@@ -106,6 +107,7 @@ function DetailModal({ prospect, stages, onSave, onClose, toast }) {
     try {
       const payload = {
         ...form,
+        estimated_value: Number(form.estimated_value) || 0,
         last_contacted_at: form.last_contacted_at
           ? new Date(form.last_contacted_at).toISOString() : null,
         next_follow_up: form.next_follow_up
@@ -157,6 +159,12 @@ function DetailModal({ prospect, stages, onSave, onClose, toast }) {
               <option value="medium">Medium</option>
               <option value="high">High</option>
             </select>
+          </div>
+
+          <div className="mfield">
+            <label>Est. monthly value ($)</label>
+            <input type="number" min="0" step="50" value={form.estimated_value}
+              onChange={(e) => set('estimated_value', e.target.value)} />
           </div>
 
           <div className="mfield">
