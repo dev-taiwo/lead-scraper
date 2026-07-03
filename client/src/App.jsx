@@ -2,17 +2,19 @@ import { useState } from 'react';
 import UnlockScreen from './components/UnlockScreen';
 import Scraper from './pages/Scraper';
 import Pipeline from './pages/Pipeline';
+import Dashboard from './pages/Dashboard';
 import { getStoredAccessCode } from './api';
 import './App.css';
 
 const TABS = [
+  { id: 'dashboard', label: 'Dashboard' },
   { id: 'scraper',  label: 'Lead Scraper' },
   { id: 'pipeline', label: 'Pipeline' },
 ];
 
 export default function App() {
   const [unlocked, setUnlocked] = useState(!!getStoredAccessCode());
-  const [tab, setTab] = useState('scraper');
+  const [tab, setTab] = useState('dashboard');
 
   if (!unlocked) return <UnlockScreen onUnlock={() => setUnlocked(true)} />;
 
@@ -39,6 +41,12 @@ export default function App() {
       <main className="app-main">
         {tab === 'scraper'  && <Scraper  onUnauthorized={() => setUnlocked(false)} />}
         {tab === 'pipeline' && <Pipeline />}
+        {tab === 'dashboard' && (
+          <Dashboard
+            onGoToScraper={() => setTab('scraper')}
+            onGoToPipeline={() => setTab('pipeline')}
+          />
+        )}
       </main>
     </div>
   );
