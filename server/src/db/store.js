@@ -106,7 +106,7 @@ function updateProspect(id, updates) {
   const db = readDb();
   const idx = db.prospects.findIndex((p) => p.id === id);
   if (idx === -1) return null;
-  db.prospects[idx] = { ...db.prospects[idx], ...updates };
+  db.prospects[idx] = { ...db.prospects[idx], ...updates, updatedAt: new Date().toISOString() };
   writeDb(db);
   return db.prospects[idx];
 }
