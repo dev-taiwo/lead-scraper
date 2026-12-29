@@ -1,71 +1,52 @@
 import { useState } from 'react';
+import { MapPin, Search } from 'lucide-react';
 
-export default function ScrapeForm({ onScrapeStarted, disabled }) {
+export default function ScrapeForm({ onStart, busy }) {
   const [niche, setNiche] = useState('');
   const [city, setCity] = useState('');
-  const [maxResults, setMaxResults] = useState(10);
+  const [maxResults, setMaxResults] = useState(20);
   const [error, setError] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError(null);
-
     if (!niche.trim() || !city.trim()) {
-      setError('Enter both a niche and a city.');
+      setError('Enter a business type and a city.');
       return;
     }
-
+    setError(null);
     try {
-      await onScrapeStarted({ niche: niche.trim(), city: city.trim(), maxResults: Number(maxResults) });
+      await onStart({ niche: niche.trim(), city: city.trim(), maxResults });
     } catch (err) {
-      setError(err.message);
+      setError(`Couldn't start the search: ${err.message}`);
     }
   }
 
   return (
-    <form className="scrape-form" onSubmit={handleSubmit}>
-      <div className="field">
-        <label htmlFor="niche">Niche</label>
-        <input
-          id="niche"
-          type="text"
-          placeholder="e.g. roofing contractors"
-          value={niche}
-          onChange={(e) => setNiche(e.target.value)}
-          disabled={disabled}
-        />
+    <form className="search" onSubmit={handleSubmit}>
+      <div className="search-bar">
+        <label className="search-field">
+          <span>Business type</span>
+          <div><Search size={18} />
+            <input type="text" placeholder="Plumbers" value={niche} disabled={busy}
+              onChange={(e) => setNiche(e.target.value)} /></div>
+        </label>
+        <label className="search-field">
+          <span>City</span>
+          <div><MapPin size={18} />
+            <input type="text" placeholder="Indianapolis, IN" value={city} disabled={busy}
+              onChange={(e) => setCity(e.target.value)} /></div>
+        </label>
+        <label className="search-field search-count">
+          <span>Results</span>
+          <div>
+            <select value={maxResults} disabled={busy} onChange={(e) => setMaxResults(Number(e.target.value))}>
+              {[5, 10, 20, 30, 50].map((n) => <option key={n} value={n}>Up to {n}</option>)}
+            </select>
+          </div>
+        </label>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Searching…' : 'Find leads'}</button>
       </div>
-
-      <div className="field">
-        <label htmlFor="city">City</label>
-        <input
-          id="city"
-          type="text"
-          placeholder="e.g. Indianapolis, IN"
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          disabled={disabled}
-        />
-      </div>
-
-      <div className="field field-narrow">
-        <label htmlFor="maxResults">Max results</label>
-        <input
-          id="maxResults"
-          type="number"
-          min="1"
-          max="50"
-          value={maxResults}
-          onChange={(e) => setMaxResults(e.target.value)}
-          disabled={disabled}
-        />
-      </div>
-
-      <button type="submit" className="btn-primary" disabled={disabled}>
-        {disabled ? 'Scraping…' : 'Scrape'}
-      </button>
-
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
     </form>
   );
 }

@@ -1,75 +1,72 @@
-import { updateProspect, downloadProspectsCsv } from '../api';
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, Star } from 'lucide-react';
+import { stageOf, website } from '../lib/leads';
 
-export default function ProspectsTable({ prospects, onUpdate, filters, hideExport }) {
-  async function toggleQualified(prospect) {
-    const updated = await updateProspect(prospect.id, { qualified: !prospect.qualified });
-    onUpdate(updated);
-  }
+const SORTS = {
+  name: (l) => l.name.toLowerCase(),
+  rating: (l) => l.rating,
+  reviews: (l) => l.reviewsCount,
+};
 
-  async function handleExport() {
-    await downloadProspectsCsv(filters);
-  }
+export default function ProspectsTable({ leads, stages, onOpen, onToggleQualified }) {
+  const [sort, setSort] = useState({ key: null, dir: 1 });
 
-  if (prospects.length === 0) {
-    return (
-      <div className="empty-state">
-        <p>No leads yet. Run a scrape to populate this table.</p>
-      </div>
-    );
-  }
+  const rows = sort.key
+    ? [...leads].sort((a, b) => {
+        const [x, y] = [SORTS[sort.key](a), SORTS[sort.key](b)];
+        if (x == null || y == null) return (x == null) - (y == null);
+        return (x > y ? 1 : x < y ? -1 : 0) * sort.dir;
+      })
+    : leads;
+
+  const header = (key, label, className) => (
+    <th className={className} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+      <button type="button" className="sort"
+        onClick={() => setSort((s) => ({ key, dir: s.key === key ? -s.dir : 1 }))}>
+        {label}
+        {sort.key === key && (sort.dir === 1 ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}
+      </button>
+    </th>
+  );
 
   return (
     <div className="table-wrap">
-      {!hideExport && (
-        <div className="table-toolbar">
-          <span className="table-count">{prospects.length} leads</span>
-          <button className="btn-secondary" onClick={handleExport}>
-            Export CSV
-          </button>
-        </div>
-      )}
-
-      <table className="prospects-table">
+      <table>
         <thead>
           <tr>
-            <th>Name</th>
+            {header('name', 'Business')}
             <th>Phone</th>
             <th>Website</th>
-            <th>Address</th>
-            <th>Rating</th>
-            <th>Niche</th>
-            <th>City</th>
+            {header('rating', 'Rating', 'col-md')}
+            {header('reviews', 'Reviews', 'col-md')}
+            <th className="col-md">Stage</th>
             <th>Qualified</th>
           </tr>
         </thead>
         <tbody>
-          {prospects.map((p) => (
-            <tr key={p.id}>
-              <td className="cell-name">{p.name}</td>
-              <td>{p.phone || '—'}</td>
-              <td>
-                {p.website ? (
-                  <a href={p.website} target="_blank" rel="noopener noreferrer">
-                    Visit
-                  </a>
-                ) : (
-                  '—'
-                )}
-              </td>
-              <td className="cell-address">{p.address || '—'}</td>
-              <td>{p.rating != null ? p.rating.toFixed(1) : '—'}</td>
-              <td>{p.niche}</td>
-              <td>{p.city}</td>
-              <td>
-                <input
-                  type="checkbox"
-                  checked={!!p.qualified}
-                  onChange={() => toggleQualified(p)}
-                  aria-label={`Mark ${p.name} as qualified`}
-                />
-              </td>
-            </tr>
-          ))}
+          {rows.map((l) => {
+            const site = website(l);
+            const stage = stageOf(l, stages);
+            return (
+              <tr key={l.id}>
+                <td className="cell-name">
+                  <button type="button" className="link-name" onClick={() => onOpen(l)}>{l.name}</button>
+                  <span>{l.address || l.city}</span>
+                </td>
+                <td className="nowrap">{l.phone ? <a href={`tel:${l.phone}`}>{l.phone}</a> : <span className="muted">None</span>}</td>
+                <td className="cell-site">{site
+                  ? <a href={site.href} target="_blank" rel="noopener noreferrer">{site.host}</a>
+                  : <span className="tag tag-warn">No website</span>}</td>
+                <td className="col-md nowrap">{l.rating != null
+                  ? <span className="rating"><Star size={14} />{l.rating.toFixed(1)}</span>
+                  : <span className="muted">None</span>}</td>
+                <td className="col-md">{l.reviewsCount ?? 0}</td>
+                <td className="col-md nowrap">{stage && <span className="stage"><i style={{ background: stage.color }} />{stage.name}</span>}</td>
+                <td className="cell-check"><input type="checkbox" checked={!!l.qualified}
+                  onChange={() => onToggleQualified(l)} aria-label={`Mark ${l.name} as qualified`} /></td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
